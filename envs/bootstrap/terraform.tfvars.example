@@ -1,0 +1,4 @@
+# example values for bootstrap
+bucket_name = "my-tfstate-bucket-example"
+dynamodb_table = "my-tf-lock-table-example"
+aws_region = "us-east-1"

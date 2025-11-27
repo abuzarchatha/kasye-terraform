@@ -1,0 +1,52 @@
+name: Terraform Apply on main
+
+on:
+  push:
+    branches: [ 'main' ]
+    paths:
+      - '**/*.tf'
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v2
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ secrets.AWS_REGION }}
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v2
+        with:
+          terraform_version: 1.5.0
+
+      - name: Terraform init (backend)
+        env:
+          TF_BACKEND_BUCKET: ${{ secrets.TF_BACKEND_BUCKET }}
+          TF_BACKEND_KEY: ${{ secrets.TF_BACKEND_KEY }}
+          TF_DYNAMODB_TABLE: ${{ secrets.TF_DYNAMODB_TABLE }}
+          AWS_REGION: ${{ secrets.AWS_REGION }}
+        run: |
+          terraform init -backend-config="bucket=${TF_BACKEND_BUCKET}" \
+            -backend-config="key=${TF_BACKEND_KEY}" \
+            -backend-config="region=${AWS_REGION}" \
+            -backend-config="dynamodb_table=${TF_DYNAMODB_TABLE}"
+
+      - name: Terraform apply
+        env:
+          SSH_IP_CIDR: ${{ secrets.SSH_IP_CIDR }}
+        run: |
+          if [ -n "$SSH_IP_CIDR" ]; then
+            terraform apply -var "ssh_allowed_cidrs=[\"$SSH_IP_CIDR\"]" -auto-approve
+          else
+            terraform apply -auto-approve
+          fi

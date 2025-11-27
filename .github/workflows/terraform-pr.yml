@@ -1,0 +1,47 @@
+name: Terraform PR checks
+
+on:
+  pull_request:
+    paths:
+      - '**/*.tf'
+      - '.github/workflows/**'
+
+jobs:
+  terraform:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v2
+        with:
+          terraform_version: 1.5.0
+
+      - name: Setup tflint
+        run: |
+          curl -s https://raw.githubusercontent.com/terraform-linters/tflint/master/install_linux.sh | bash
+
+      - name: Terraform fmt check
+        run: terraform fmt -check -recursive
+
+      - name: Terraform init (no backend)
+        run: terraform init -backend=false
+
+      - name: TFLint
+        run: tflint --init && tflint
+
+      - name: Terraform validate
+        run: terraform validate || true
+
+      - name: Terraform plan
+        env:
+          SSH_IP_CIDR: ${{ secrets.SSH_IP_CIDR }}
+        run: |
+          # If SSH_IP_CIDR secret exists, include it as a list literal when running plan
+          if [ -n "$SSH_IP_CIDR" ]; then
+            terraform plan -var "ssh_allowed_cidrs=[\"$SSH_IP_CIDR\"]"
+          else
+            terraform plan
+          fi

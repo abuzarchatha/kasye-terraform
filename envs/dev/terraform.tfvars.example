@@ -1,0 +1,5 @@
+# Example terraform variables for envs/dev
+# Copy this file to envs/dev/terraform.tfvars and edit values or pass as -var-file
+
+ssh_allowed_cidrs = ["203.0.113.5/32"]
+aws_region = "us-east-1"
